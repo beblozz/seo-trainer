@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажёр robots.txt и sitemap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокойная учебная лаборатория, без лишнего
+   IDEA: отчёт аудитора — пишешь файл, робот проверяет каждый адрес
+   PICTURE: сам редактор и таблица проверок, сразу под заголовком
+   COLOUR+TYPE: белый, чернила #101418, жёлтый только под счётом; Manrope + JetBrains Mono для кода
+   LAYOUT: шапка со счётом, ряд задач, две колонки: задание | редактор и результат */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#e8ecef);--mute:light-dark(#5b6673,#9aa5b1);--line:light-dark(#e3e7eb,#27313b);--panel:light-dark(#f4f6f8,#171e25);--yel:#ffd84a;--ok:light-dark(#0f7a3e,#5fd39a);--bad:light-dark(#b42318,#ff8f85);--okbg:light-dark(#e9f7ef,#11301f);--badbg:light-dark(#fdeceb,#3a1815);--info:light-dark(#8a6a00,#ffd84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+code,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+button{font:inherit;cursor:pointer}button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line)}
+.top h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance;font-weight:800}
+.top p{margin:0;color:var(--mute);max-width:60ch}
+.score{background:var(--yel);color:#101418;padding:12px 20px;border-radius:6px;text-align:right;flex:none}
+.score b{display:block;font-size:40px;line-height:1;font-weight:800}
+.score span{font-size:14px}
+</style>
+<header class="band top"><div class="wrap" style="display:contents">
+  <div>
+    <h1>Тренажёр robots.txt и sitemap.xml</h1>
+    <p>Девять задач. Пишешь файл, жмёшь «Проверить» и видишь, какие адреса робот откроет, какие закроет и какое правило сработало. Учебный сайт везде — shop.ru.</p>
+  </div>
+  <div class="score" aria-live="polite"><b id="score">0 / 9</b><span>задач решено</span></div>
+</div></header>
+
+<style>
+.nav{display:flex;flex-wrap:wrap;gap:8px;padding-top:16px;padding-bottom:0}
+.nav button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 14px;min-height:44px;font-size:14px;font-weight:600}
+.nav button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav button .k{color:var(--mute);font-weight:400;margin-right:6px}
+.nav button[aria-current=true] .k{color:inherit;opacity:.7}
+.nav button.done::after{content:" ✓";color:var(--ok)}
+.nav button[aria-current=true].done::after{color:inherit}
+</style>
+<nav class="band nav" id="nav" aria-label="Задачи"></nav>
+
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,36px);align-items:start}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}}
+.task .kind{font-size:13px;color:var(--mute);font-weight:600}
+.task h2{font-size:30px;line-height:1.1;margin:4px 0 14px;font-weight:800}
+.task p{margin:0 0 12px}
+.goal{background:var(--panel);border-radius:8px;padding:14px 16px;margin:16px 0}
+.goal h3{margin:0 0 6px;font-size:16px}
+.goal ul{margin:6px 0 0;padding-left:20px}
+.task code{background:var(--panel);padding:1px 5px;border-radius:4px;font-size:.9em}
+.goal code{background:var(--bg)}
+details{border-top:1px solid var(--line);padding:10px 0}
+summary{cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+details pre{background:var(--panel);padding:12px;border-radius:6px;font-size:14px;margin:10px 0}
+.link{background:none;border:0;color:var(--ink);text-decoration:underline;padding:8px 0;min-height:44px;font-weight:600}
+</style>
+<style>
+.ed .bar{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px 8px 0 0;font-size:14px}
+.ed .bar span:last-child{opacity:.7}
+textarea{display:block;width:100%;min-height:280px;resize:vertical;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;background:var(--panel);color:var(--ink);padding:14px;font-size:15px;line-height:1.6;tab-size:2}
+@media(max-width:600px){textarea{font-size:16px;min-height:240px}}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.btn{min-height:44px;padding:0 20px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hint{color:var(--mute);font-size:13px;align-self:center}
+</style>
+<style>
+.res h3{margin:18px 0 8px;font-size:18px}
+.verdict{padding:12px 16px;border-radius:8px;font-weight:700;margin-top:8px}
+.verdict.ok{background:var(--okbg);color:var(--ok)}.verdict.bad{background:var(--badbg);color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line);padding:6px 8px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.u{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.y{color:var(--ok);font-weight:700;white-space:nowrap}.n{color:var(--bad);font-weight:700;white-space:nowrap}
+tr.fail td{background:var(--badbg)}
+.list{list-style:none;padding:0;margin:0}
+.list li{padding:7px 0 7px 28px;position:relative;border-bottom:1px solid var(--line);font-size:14px;overflow-wrap:anywhere}
+.list li::before{position:absolute;left:4px;font-weight:800}
+.list li.ok::before{content:"✓";color:var(--ok)}.list li.bad::before{content:"✗";color:var(--bad)}
+.list li.warn::before{content:"!";color:var(--info)}.list li.info::before{content:"i";color:var(--mute)}
+.own{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.own select,.own input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 10px}
+.own input{flex:1 1 200px;font-family:"JetBrains Mono",monospace}
+#ownOut{margin-top:8px;font-size:14px;min-height:22px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 8px 2px 7.5em}.stack td::before{content:attr(data-l);float:left;width:7em;margin-left:-7em;color:var(--mute);font-family:Manrope,sans-serif;font-weight:400}}
+.foot{color:var(--mute);font-size:13px;border-top:1px solid var(--line);margin-top:24px}
+</style>
+<main class="band" style="padding-top:20px"><div class="wrap lab">
+  <section class="task" id="task" aria-live="polite"></section>
+  <section class="ed">
+    <div class="bar"><span class="mono" id="fname">robots.txt</span><span>Ctrl + Enter — проверить</span></div>
+    <label for="code" class="hint" style="position:absolute;left:-9999px">Код файла</label>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div class="btns">
+      <button class="btn pri" id="run">Проверить</button>
+      <button class="btn" id="reset">Сбросить</button>
+    </div>
+    <div class="res" id="res"></div>
+    <div id="ownBox" hidden>
+      <h3 style="margin:22px 0 4px;font-size:18px">Проверить свой адрес</h3>
+      <div class="own">
+        <select id="ownBot" aria-label="Робот"><option>Googlebot</option><option>YandexBot</option><option>Bingbot</option></select>
+        <input id="ownUrl" placeholder="/catalog/?sort=price" aria-label="Адрес">
+        <button class="btn" id="ownRun">Открыт или нет?</button>
+      </div>
+      <div id="ownOut"></div>
+    </div>
+  </section>
+</div></main>
+<footer class="band foot"><div class="wrap">Проверка повторяет логику Google и Яндекса: робот берёт самую точную группу User-agent, а в ней срабатывает самое длинное подходящее правило (при равной длине побеждает Allow). Прогресс хранится только в этом браузере. Настоящий сайт потом проверяй в Яндекс Вебмастере.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS='http://www.sitemaps.org/schemas/sitemap/0.9';
+const DATE=/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/;
+const CF=['always','hourly','daily','weekly','monthly','yearly','never'];
+const XMLH='<?xml version="1.0" encoding="UTF-8"?>\n';
+
+const TASKS=[
+{id:'robots-1',kind:'robots',nav:'Закрыть всё',title:'Закрыть весь сайт',
+ theory:'<p>robots.txt лежит в корне сайта и состоит из групп. Группа начинается со строки <code>User-agent</code> (какому роботу), дальше идут правила <code>Disallow</code> (сюда нельзя) и <code>Allow</code> (сюда можно).</p><p><code>*</code> в User-agent означает «любой робот», а путь <code>/</code> — все адреса сайта.</p>',
+ goal:'Сайт ещё в разработке. Запрети всем роботам обходить любые страницы.',
+ start:'# Пиши правила ниже. Строки с # — комментарии\n',
+ hint:'Нужны всего две строки: кому и что запретить.',
+ sol:'User-agent: *\nDisallow: /',
+ tests:[['Googlebot','/','block'],['YandexBot','/catalog/','block'],['Bingbot','/about.html','block']]},
+{id:'robots-2',kind:'robots',nav:'Служебные разделы',title:'Закрыть админку и корзину',
+ theory:'<p>Правило <code>Disallow: /admin/</code> закрывает все адреса, которые <b>начинаются</b> с <code>/admin/</code>. Слеш в конце важен: без него закроется и <code>/administrator-tips/</code>.</p><p>Строка <code>Sitemap:</code> подсказывает роботам, где лежит карта сайта. Адрес в ней всегда полный, с https://.</p>',
+ goal:'Закрой для всех роботов разделы <code>/admin/</code> и <code>/cart/</code>, остальное оставь открытым. Укажи карту сайта <code>https://shop.ru/sitemap.xml</code>.',
+ start:'User-agent: *\n',
+ hint:'Две строки Disallow, по одной на раздел, и отдельной строкой Sitemap с полным адресом.',
+ sol:'User-agent: *\nDisallow: /admin/\nDisallow: /cart/\n\nSitemap: https://shop.ru/sitemap.xml',
+ need:'https://shop.ru/sitemap.xml',
+ tests:[['Googlebot','/admin/','block'],['YandexBot','/admin/settings','block'],['Googlebot','/cart/','block'],['YandexBot','/','allow'],['Googlebot','/catalog/shoes/','allow'],['YandexBot','/administrator-tips/','allow']]},
+{id:'robots-3',kind:'robots',nav:'Звёздочка *',title:'Сортировки и мусорные параметры',
+ theory:'<p><code>*</code> внутри пути означает «любые символы». <code>Disallow: /*?sort=</code> закроет <code>/catalog/?sort=price</code> в любом разделе.</p><p>Подвох: параметр может стоять не первым, тогда перед ним будет <code>&amp;</code>, а не <code>?</code>.</p>',
+ goal:'Закрой страницы с сортировкой (параметр <code>sort=</code>) в любом месте сайта, но не трогай пагинацию и обычные страницы. И не закрой случайно статью <code>/blog/sorting-tips/</code>.',
+ start:'User-agent: *\n',
+ hint:'Одного правила с «?sort=» мало: адрес /catalog/?page=2&sort=price его обходит. Добавь второе правило с «&sort=». А «/*sort» без знака = слишком жадное.',
+ sol:'User-agent: *\nDisallow: /*?sort=\nDisallow: /*&sort=',
+ tests:[['Googlebot','/catalog/?sort=price','block'],['YandexBot','/catalog/shoes/?sort=asc','block'],['Googlebot','/catalog/?page=2&sort=price','block'],['YandexBot','/catalog/?page=2','allow'],['Googlebot','/catalog/','allow'],['YandexBot','/blog/sorting-tips/','allow']]},
+{id:'robots-4',kind:'robots',nav:'Allow',title:'Исключение из запрета',
+ theory:'<p>Когда к адресу подходят несколько правил, срабатывает <b>самое длинное</b>. Поэтому можно закрыть папку целиком и открыть в ней одну страницу через <code>Allow</code>: путь у неё длиннее.</p><p>Если длина одинаковая, побеждает Allow.</p>',
+ goal:'Закрой папку <code>/private/</code>, но оставь доступной страницу <code>/private/public-page.html</code>.',
+ start:'User-agent: *\n',
+ hint:'Disallow для папки плюс Allow с полным путём до нужной страницы.',
+ sol:'User-agent: *\nDisallow: /private/\nAllow: /private/public-page.html',
+ tests:[['Googlebot','/private/','block'],['YandexBot','/private/report.html','block'],['Googlebot','/private/public-page.html','allow'],['YandexBot','/private/public-page.html','allow'],['Googlebot','/public/','allow']]},
+{id:'robots-5',kind:'robots',nav:'Знак $',title:'Конец адреса: знак $',
+ theory:'<p><code>$</code> в конце правила означает «адрес здесь заканчивается». <code>Disallow: /*.pdf$</code> закроет <code>/files/price.pdf</code>, но не тронет <code>/tools/convert.pdf-to-word/</code>.</p>',
+ goal:'Закрой от всех роботов все PDF-файлы на сайте. Обычные страницы, где в адресе просто встречается «pdf», должны остаться открытыми.',
+ start:'User-agent: *\n',
+ hint:'Звёздочка в начале (любая папка), .pdf и $ в конце.',
+ sol:'User-agent: *\nDisallow: /*.pdf$',
+ tests:[['Googlebot','/files/price.pdf','block'],['YandexBot','/docs/manual.pdf','block'],['Googlebot','/blog/pdf-or-word/','allow'],['YandexBot','/tools/convert.pdf-to-word/','allow'],['Googlebot','/','allow']]},
+{id:'robots-6',kind:'robots',nav:'Разные роботы',title:'Свои правила для каждого робота',
+ theory:'<p>Робот ищет группу со своим именем (<code>Yandex</code>, <code>Googlebot</code>) и читает <b>только её</b>. Группа <code>*</code> для него тогда не действует: правила не складываются.</p><p>Это частая ошибка: у Яндекса своя группа, а запреты из общей он уже не видит.</p>',
+ goal:'Яндексу закрой <code>/search/</code>. Googlebot пусть не ходит в <code>/tmp/</code>. Всем остальным роботам закрой сайт полностью.',
+ start:'',
+ hint:'Три группы: User-agent: Yandex, User-agent: Googlebot, User-agent: *. В каждой своё правило.',
+ sol:'User-agent: Yandex\nDisallow: /search/\n\nUser-agent: Googlebot\nDisallow: /tmp/\n\nUser-agent: *\nDisallow: /',
+ tests:[['YandexBot','/search/?q=boots','block'],['YandexBot','/tmp/','allow'],['Googlebot','/tmp/cache','block'],['Googlebot','/search/','allow'],['Bingbot','/','block'],['Bingbot','/catalog/','block']]},
+{id:'sitemap-1',kind:'sitemap',nav:'Первая карта',title:'Первая карта сайта',root:'urlset',
+ theory:'<p>sitemap.xml — список страниц, которые ты хочешь видеть в поиске. Корневой тег <code>&lt;urlset&gt;</code> с атрибутом <code>xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"</code>, внутри по <code>&lt;url&gt;</code> на страницу, а в нём <code>&lt;loc&gt;</code> с полным адресом.</p>',
+ goal:'Составь карту из трёх страниц:<ul><li><code>https://shop.ru/</code></li><li><code>https://shop.ru/catalog/</code></li><li><code>https://shop.ru/contacts/</code></li></ul>',
+ start:XMLH,
+ hint:'Скопируй блок <url><loc>…</loc></url> три раза. Не забудь закрыть </urlset>.',
+ sol:XMLH+'<urlset xmlns="'+NS+'">\n  <url>\n    <loc>https://shop.ru/</loc>\n  </url>\n  <url>\n    <loc>https://shop.ru/catalog/</loc>\n  </url>\n  <url>\n    <loc>https://shop.ru/contacts/</loc>\n  </url>\n</urlset>',
+ exp:['https://shop.ru/','https://shop.ru/catalog/','https://shop.ru/contacts/']},
+{id:'sitemap-2',kind:'sitemap',nav:'Найди 7 ошибок',title:'Найди и исправь 7 ошибок',root:'urlset',
+ theory:'<p>Необязательные теги: <code>&lt;lastmod&gt;</code> — дата изменения в формате <code>2026-12-01</code>, <code>&lt;changefreq&gt;</code> — одно из always, hourly, daily, weekly, monthly, yearly, never, <code>&lt;priority&gt;</code> — число от 0.0 до 1.0.</p><p>Символ <code>&amp;</code> в адресе нужно писать как <code>&amp;amp;</code>, иначе XML сломается.</p>',
+ goal:'Это карта сайта от прошлого подрядчика, в ней 7 ошибок. Исправь их. В итоге должно остаться 5 страниц shop.ru: главная, каталог, обувь с фильтром, блог и контакты. Чужим адресам в карте не место.',
+ start:XMLH+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.8">\n  <url>\n    <loc>https://shop.ru/</loc>\n    <lastmod>01.12.2026</lastmod>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>/catalog/</loc>\n    <changefreq>sometimes</changefreq>\n  </url>\n  <url>\n    <loc>https://shop.ru/catalog/shoes/?color=red&size=42</loc>\n  </url>\n  <url>\n    <loc>https://shop.ru/blog/</loc>\n    <priority>2</priority>\n  </url>\n  <url>\n    <loc>https://other-site.ru/promo/</loc>\n  </url>\n  <url>\n    <loc>https://shop.ru/contacts/</loc>\n  </url>\n</urlset>',
+ hint:'Начни с & (сейчас XML вообще не читается). Потом: версия схемы 0.8 → 0.9, формат даты, относительный адрес, неверный changefreq, priority больше 1, чужой домен.',
+ sol:XMLH+'<urlset xmlns="'+NS+'">\n  <url>\n    <loc>https://shop.ru/</loc>\n    <lastmod>2026-12-01</lastmod>\n    <priority>1.0</priority>\n  </url>\n  <url>\n    <loc>https://shop.ru/catalog/</loc>\n    <changefreq>weekly</changefreq>\n  </url>\n  <url>\n    <loc>https://shop.ru/catalog/shoes/?color=red&amp;size=42</loc>\n  </url>\n  <url>\n    <loc>https://shop.ru/blog/</loc>\n    <priority>0.8</priority>\n  </url>\n  <url>\n    <loc>https://shop.ru/contacts/</loc>\n  </url>\n</urlset>',
+ exp:['https://shop.ru/','https://shop.ru/catalog/','https://shop.ru/catalog/shoes/?color=red&size=42','https://shop.ru/blog/','https://shop.ru/contacts/']},
+{id:'sitemap-3',kind:'sitemap',nav:'Индекс',title:'Индексный файл Sitemap',root:'sitemapindex',
+ theory:'<p>В одном файле не больше 50 000 адресов и 50 МБ. Большие сайты делят карту на части и собирают их в индекс: корень <code>&lt;sitemapindex&gt;</code> с тем же xmlns, внутри <code>&lt;sitemap&gt;&lt;loc&gt;</code> на каждый файл.</p>',
+ goal:'Собери индекс из двух карт:<ul><li><code>https://shop.ru/sitemap-pages.xml</code></li><li><code>https://shop.ru/sitemap-products.xml</code></li></ul>Добавь каждой <code>&lt;lastmod&gt;</code> с сегодняшней датой.',
+ start:XMLH,
+ hint:'Структура как у обычной карты, только urlset → sitemapindex, url → sitemap.',
+ sol:XMLH+'<sitemapindex xmlns="'+NS+'">\n  <sitemap>\n    <loc>https://shop.ru/sitemap-pages.xml</loc>\n    <lastmod>2026-12-06</lastmod>\n  </sitemap>\n  <sitemap>\n    <loc>https://shop.ru/sitemap-products.xml</loc>\n    <lastmod>2026-12-06</lastmod>\n  </sitemap>\n</sitemapindex>',
+ exp:['https://shop.ru/sitemap-pages.xml','https://shop.ru/sitemap-products.xml'],needLastmod:true}
+];
+
+let S={code:{},done:{}};
+try{const x=JSON.parse(localStorage.getItem('seo-lab-v1'));if(x&&x.code)S=x}catch(e){}
+const save=()=>{try{localStorage.setItem('seo-lab-v1',JSON.stringify(S))}catch(e){}};
+let cur=0;
+
+function parseRobots(t){
+  const groups=[],sitemaps=[],notes=[];let g=null,ua=false;
+  t.split(/\r?\n/).forEach((raw,i)=>{
+    const n=i+1,line=raw.replace(/#.*/,'').trim();if(!line)return;
+    const k=line.indexOf(':');
+    if(k<0){notes.push({l:'bad',m:'Строка '+n+': нет двоеточия, робот её не поймёт'});return}
+    const key=line.slice(0,k).trim().toLowerCase(),val=line.slice(k+1).trim();
+    if(key==='user-agent'){if(!g||!ua){g={uas:[],rules:[]};groups.push(g)}g.uas.push(val.toLowerCase());ua=true;if(!val)notes.push({l:'bad',m:'Строка '+n+': пустой User-agent'})}
+    else if(key==='allow'||key==='disallow'){ua=false;
+      if(!g){notes.push({l:'bad',m:'Строка '+n+': правило стоит до первой строки User-agent, роботы его не увидят'});return}
+      if(val&&val[0]!=='/'&&val[0]!=='*')notes.push({l:'warn',m:'Строка '+n+': путь должен начинаться с / или *'});
+      g.rules.push({type:key,path:val,raw:(key==='allow'?'Allow: ':'Disallow: ')+val,n})}
+    else if(key==='sitemap'){if(!/^https?:\/\//i.test(val))notes.push({l:'bad',m:'Строка '+n+': в Sitemap нужен полный адрес с https://'});sitemaps.push(val)}
+    else if(['host','crawl-delay','clean-param'].includes(key)){ua=false;notes.push({l:'info',m:'Строка '+n+': '+key+' понимает только Яндекс, Google её пропустит'})}
+    else{notes.push({l:'warn',m:'Строка '+n+': неизвестная директива «'+key+'», роботы её пропустят. Опечатка?'})}
+  });
+  if(!groups.length)notes.push({l:'bad',m:'Нет ни одной строки User-agent'});
+  return {groups,sitemaps,notes};
+}
+function pick(groups,bot){
+  const b=bot.toLowerCase();let best=[],len=-1;
+  for(const g of groups)for(const u of g.uas){if(u&&u!=='*'&&b.startsWith(u)){if(u.length>len){len=u.length;best=[g]}else if(u.length===len&&!best.includes(g))best.push(g)}}
+  if(!best.length)best=groups.filter(g=>g.uas.includes('*'));
+  return best.flatMap(g=>g.rules);
+}
+function toRe(p){const a=p.endsWith('$');if(a)p=p.slice(0,-1);return new RegExp('^'+p.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\]/g,'\\$&')).join('.*')+(a?'$':''))}
+function decide(rules,url){let w=null;for(const r of rules){if(!r.path)continue;if(toRe(r.path).test(url)){if(!w||r.path.length>w.path.length||(r.path.length===w.path.length&&r.type==='allow'))w=r}}return {ok:!w||w.type==='allow',w}}
+function norm(u){u=u.trim();if(/^https?:/i.test(u)){try{const x=new URL(u);return x.pathname+x.search}catch(e){}}return u[0]==='/'||u[0]==='*'?u:'/'+u}
+const word=a=>a==='allow'?'открыт':'закрыт';
+
+function checkRobots(t,text){
+  const P=parseRobots(text);let pass=0;
+  const rows=t.tests.map(([bot,url,exp])=>{const d=decide(pick(P.groups,bot),url);const got=d.ok?'allow':'block';const ok=got===exp;if(ok)pass++;
+    return '<tr class="'+(ok?'':'fail')+'"><td data-l="Робот">'+bot+'</td><td data-l="Адрес" class="u">'+esc(url)+'</td><td data-l="Нужно">'+word(exp)+'</td><td data-l="Вышло" class="'+(ok?'y':'n')+'">'+(ok?'✓ ':'✗ ')+word(got)+'</td><td data-l="Правило" class="u">'+(d.w?esc(d.w.raw)+' <span style="color:var(--mute)">(стр. '+d.w.n+')</span>':'<span style="color:var(--mute)">ни одно, открыт по умолчанию</span>')+'</td></tr>'}).join('');
+  const items=[];let extraOk=true;
+  if(t.need){const has=P.sitemaps.includes(t.need);extraOk=has;items.push({l:has?'ok':'bad',m:'Строка Sitemap: '+t.need+(has?'':' не найдена')})}
+  const errs=P.notes.filter(x=>x.l==='bad');
+  items.push(...P.notes);
+  const all=pass===t.tests.length&&extraOk&&!errs.length;
+  const total=t.tests.length+(t.need?1:0),got=pass+(t.need&&extraOk?1:0);
+  return {all,html:verdict(all,got,total)+'<h3>Что видят роботы</h3><table class="stack"><thead><tr><th>Робот</th><th>Адрес</th><th>Нужно</th><th>Вышло</th><th>Сработало правило</th></tr></thead><tbody>'+rows+'</tbody></table>'+(items.length?'<h3>Замечания</h3>'+list(items):'')};
+}
+function checkSitemap(t,text){
+  const it=[];const add=(ok,m)=>it.push({l:ok?'ok':'bad',m});
+  let doc=null;try{doc=new DOMParser().parseFromString(text,'application/xml')}catch(e){}
+  const pe=doc&&doc.getElementsByTagName('parsererror')[0];
+  if(!doc||pe||!doc.documentElement){const m=pe?(pe.textContent.split('\n').find(s=>s.trim())||''):'';add(false,'XML не читается. Частые причины: голый & в адресе (пиши &amp;), незакрытый тег или текст до <?xml. Браузер пишет: '+m.slice(0,200));return {all:false,html:verdict(false)+'<h3>Проверки</h3>'+list(it)}}
+  const r=doc.documentElement,root=t.root,item=root==='urlset'?'url':'sitemap';
+  add(r.localName===root,'Корневой тег <'+root+'>'+(r.localName===root?'':', а сейчас <'+r.localName+'>'));
+  add(r.namespaceURI===NS,'xmlns="'+NS+'"'+(r.namespaceURI===NS?'':', а сейчас '+(r.namespaceURI||'атрибута нет')));
+  const locs=[],b={rel:[],host:[],dup:[],lm:[],cf:[],pr:[],unk:[],noloc:0,nolm:0};
+  for(const el of r.children){
+    if(el.localName!==item){b.unk.push(el.localName);continue}
+    const kids=[...el.children],loc=kids.find(k=>k.localName==='loc');
+    if(!loc){b.noloc++;continue}
+    const v=loc.textContent.trim();
+    if(!/^https?:\/\//.test(v))b.rel.push(v);else{let h='';try{h=new URL(v).host}catch(e){}if(h!=='shop.ru')b.host.push(v)}
+    if(locs.includes(v))b.dup.push(v);locs.push(v);
+    if(!kids.some(k=>k.localName==='lastmod'))b.nolm++;
+    for(const k of kids){const x=k.textContent.trim(),n=k.localName;
+      if(n==='loc')continue;
+      if(n==='lastmod'){if(!DATE.test(x))b.lm.push(x)}
+      else if(n==='changefreq'&&item==='url'){if(!CF.includes(x))b.cf.push(x)}
+      else if(n==='priority'&&item==='url'){if(!/^(0(\.\d+)?|1(\.0+)?)$/.test(x))b.pr.push(x)}
+      else b.unk.push(n)}
+  }
+  const sh=a=>a.map(x=>'«'+x+'»').join(', ');
+  add(locs.length>0,'Есть записи <'+item+'> с <loc>'+(b.noloc?' ('+b.noloc+' без <loc>)':''));
+  add(!b.rel.length,'Все адреса полные, с https://'+(b.rel.length?'. Исправь: '+sh(b.rel):''));
+  add(!b.host.length,'Только адреса своего сайта shop.ru'+(b.host.length?'. Лишний: '+sh(b.host):''));
+  if(b.dup.length)add(false,'Повторы: '+sh(b.dup));
+  add(!b.lm.length,'lastmod в формате ГГГГ-ММ-ДД'+(b.lm.length?'. Сейчас: '+sh(b.lm):''));
+  if(item==='url'){add(!b.cf.length,'changefreq: always, hourly, daily, weekly, monthly, yearly или never'+(b.cf.length?'. Сейчас: '+sh(b.cf):''));add(!b.pr.length,'priority от 0.0 до 1.0'+(b.pr.length?'. Сейчас: '+sh(b.pr):''))}
+  if(t.needLastmod)add(!b.nolm&&locs.length>0,'У каждой карты есть <lastmod>'+(b.nolm?' (нет у '+b.nolm+')':''));
+  if(b.unk.length)add(false,'Лишние или незнакомые теги: '+[...new Set(b.unk)].map(x=>'<'+x+'>').join(', '));
+  const miss=t.exp.filter(x=>!locs.includes(x)),extra=locs.filter(x=>!t.exp.includes(x));
+  add(!miss.length&&!extra.length,'Нужный набор адресов'+(miss.length?'. Не хватает: '+sh(miss):'')+(extra.length?'. Лишние: '+sh(extra):''));
+  const okN=it.filter(x=>x.l==='ok').length,all=okN===it.length;
+  return {all,html:verdict(all,okN,it.length)+'<h3>Проверки</h3>'+list(it)};
+}
+function verdict(all,got,total){return '<div class="verdict '+(all?'ok':'bad')+'">'+(all?'Готово, задача решена.':(total?'Пока не всё: '+got+' из '+total+' проверок.':'Файл не прошёл проверку.'))+'</div>'}
+function list(a){return '<ul class="list">'+a.map(x=>'<li class="'+x.l+'">'+esc(x.m)+'</li>').join('')+'</ul>'}
+
+function renderNav(){
+  $('#nav').innerHTML=TASKS.map((t,i)=>'<button data-i="'+i+'" aria-current="'+(i===cur)+'" class="'+(S.done[t.id]?'done':'')+'"><span class="k">'+(t.kind==='robots'?'robots':'sitemap')+'</span>'+t.nav+'</button>').join('');
+  const n=TASKS.filter(t=>S.done[t.id]).length;$('#score').textContent=n+' / '+TASKS.length;
+}
+function renderTask(){
+  const t=TASKS[cur];
+  $('#task').innerHTML='<div class="kind">'+(t.kind==='robots'?'robots.txt':'sitemap.xml')+' · задача '+(cur+1)+' из '+TASKS.length+'</div><h2>'+t.title+'</h2>'+t.theory+
+   '<div class="goal"><h3>Задание</h3>'+t.goal+'</div>'+
+   '<details><summary>Подсказка</summary><p>'+esc(t.hint)+'</p></details>'+
+   '<details><summary>Показать решение</summary><pre class="mono">'+esc(t.sol)+'</pre><button class="link" id="useSol">Вставить решение в редактор</button></details>'+
+   (cur<TASKS.length-1?'<button class="link" id="next">Следующая задача →</button>':'');
+  $('#fname').textContent=t.kind==='robots'?'robots.txt':'sitemap.xml';
+  $('#code').value=S.code[t.id]??t.start;
+  $('#res').innerHTML='<p class="hint" style="margin-top:4px">Напиши файл и нажми «Проверить».</p>';
+  $('#ownBox').hidden=t.kind!=='robots';$('#ownOut').innerHTML='';
+  $('#useSol').onclick=()=>{$('#code').value=t.sol;S.code[t.id]=t.sol;save();run()};
+  const nx=$('#next');if(nx)nx.onclick=()=>go(cur+1);
+  renderNav();
+}
+function go(i){cur=i;renderTask();try{history.replaceState(null,'','#'+TASKS[i].id)}catch(e){location.hash=TASKS[i].id}window.scrollTo({top:0,behavior:'smooth'})}
+function run(){
+  const t=TASKS[cur],text=$('#code').value;
+  const r=t.kind==='robots'?checkRobots(t,text):checkSitemap(t,text);
+  $('#res').innerHTML=r.html;
+  if(r.all&&!S.done[t.id]){S.done[t.id]=true;save();renderNav()}
+}
+$('#run').onclick=run;
+$('#reset').onclick=()=>{const t=TASKS[cur];$('#code').value=t.start;delete S.code[t.id];save();$('#res').innerHTML=''};
+$('#code').addEventListener('input',e=>{S.code[TASKS[cur].id]=e.target.value;save()});
+$('#code').addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();run()}
+  else if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const a=e.target,s=a.selectionStart;a.setRangeText('  ',s,a.selectionEnd,'end');S.code[TASKS[cur].id]=a.value;save()}
+});
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)};
+function own(){
+  const u=$('#ownUrl').value;if(!u.trim()){$('#ownOut').textContent='Введи адрес, например /catalog/?sort=price';return}
+  const bot=$('#ownBot').value,url=norm(u),P=parseRobots($('#code').value),d=decide(pick(P.groups,bot),url);
+  $('#ownOut').innerHTML='<b>'+bot+'</b> → <span class="mono">'+esc(url)+'</span>: <span class="'+(d.ok?'y':'n')+'">'+word(d.ok?'allow':'block')+'</span>'+(d.w?' · правило <span class="mono">'+esc(d.w.raw)+'</span> (стр. '+d.w.n+')':' · ни одно правило не подошло');
+}
+$('#ownRun').onclick=own;$('#ownUrl').addEventListener('keydown',e=>{if(e.key==='Enter')own()});
+function fromHash(){const h=location.hash.slice(1),i=TASKS.findIndex(t=>t.id===h);if(i>=0&&i!==cur){cur=i;renderTask()}}
+window.addEventListener('hashchange',fromHash);
+{const h=location.hash.slice(1),i=TASKS.findIndex(t=>t.id===h);cur=i>=0?i:0}
+renderTask();
+}
+</script>
+</body>
+</html>
